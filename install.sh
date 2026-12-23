@@ -23,18 +23,22 @@ command -v python3 >/dev/null || die "python3 not found"
 
 mkdir -p work
 echo "Pulling the stock launcher and display HAL..."
-adb exec-out "su -c 'cat $APK'" > work/SupernoteLauncher.orig.apk
-adb exec-out "su -c 'cat $HAL'" > work/hwcomposer.rk30board.orig.so
+# Copied out as root first: the HAL is not readable by the adb shell user, and
+# piping binaries through su is not byte-clean.
+adb shell "rm -rf $TMP && mkdir -p $TMP"
+root "cp $APK $TMP/SupernoteLauncher.orig.apk && cp $HAL $TMP/hwcomposer.rk30board.orig.so && chmod 644 $TMP/*"
+adb pull $TMP/SupernoteLauncher.orig.apk $TMP/hwcomposer.rk30board.orig.so work/ >/dev/null
 # Both patchers refuse anything but the exact stock files they were written for.
 python3 patch_launcher.py work/SupernoteLauncher.orig.apk work/SupernoteLauncher.apk
 python3 patch_hal.py work/hwcomposer.rk30board.orig.so work/hwcomposer.rk30board.so
 
 echo "Installing the module..."
-adb shell "rm -rf $TMP && mkdir -p $TMP/system/system_ext/app/SupernoteLauncher"
+root "rm -rf $TMP"
+adb shell "mkdir -p $TMP/system/system_ext/app/SupernoteLauncher"
 adb push module/module.prop module/post-fs-data.sh work/hwcomposer.rk30board.so $TMP/ >/dev/null
 adb push work/SupernoteLauncher.apk $TMP/system/system_ext/app/SupernoteLauncher/ >/dev/null
 root "cp -r $TMP $MOD && chown -R 0:0 $MOD && find $MOD -type d -exec chmod 755 {} + && find $MOD -type f -exec chmod 644 {} + && chmod 755 $MOD/post-fs-data.sh && chcon -R u:object_r:system_file:s0 $MOD && chcon u:object_r:vendor_file:s0 $MOD/hwcomposer.rk30board.so"
-adb shell "rm -rf $TMP"
+root "rm -rf $TMP"
 [ "$(root "[ -x $MOD/post-fs-data.sh ] && [ -f $MOD/hwcomposer.rk30board.so ] && echo ok" | tr -d '\r')" = ok ] ||
   die "module files did not land in $MOD"
 
