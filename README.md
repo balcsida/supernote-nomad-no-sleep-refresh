@@ -114,9 +114,18 @@ In short:
 
 1. Download the official firmware package for the version your tablet is
    running and extract `boot.img` from it. Keep this file; it is your way back.
-2. Install the Magisk v27.0 app on the tablet (`adb install Magisk-v27.0.apk`),
-   copy `boot.img` to the tablet and patch it in the app (Install > Select and
-   Patch a File). Copy the patched image back to the computer.
+2. Install the Magisk v27.0 app on the tablet (`adb install Magisk-v27.0.apk`)
+   and patch `boot.img` with the same version. Either:
+   - on an x86-64 Linux computer, with the script in this repository, which
+     runs Magisk's own patch tools from the APK and produces the same image
+     byte for byte as patching on the tablet:
+
+     ```sh
+     ./patch_boot.sh Magisk-v27.0.apk boot.img magisk_patched.img
+     ```
+
+   - or on the tablet: copy `boot.img` to it, patch it in the app (Install >
+     Select and Patch a File) and copy the patched image back.
 3. Flash it:
 
    ```sh
