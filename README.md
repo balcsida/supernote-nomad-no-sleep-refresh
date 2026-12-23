@@ -14,7 +14,7 @@ version. Read [Risks](#risks) before installing.
 |---|---|
 | Device | Supernote Nomad (A6 X2) |
 | Firmware | Chauvet 3.32.46 (`Chauvet.E103.2612031001.2605_release`) |
-| Root | Magisk (tested with v27.0) |
+| Root | Magisk (tested with v27.0 and v31.1) |
 | Computer | Linux, macOS or WSL with `adb` and `python3` |
 
 The installer checks the SHA-256 of the two stock files it patches and refuses
@@ -114,8 +114,9 @@ In short:
 
 1. Download the official firmware package for the version your tablet is
    running and extract `boot.img` from it. Keep this file; it is your way back.
-2. Install the Magisk v27.0 app on the tablet (`adb install Magisk-v27.0.apk`)
-   and patch `boot.img` with the same version. Either:
+2. Install the Magisk app on the tablet (`adb install Magisk-v27.0.apk`) and
+   patch `boot.img` with the same version. The guide uses v27.0; v31.1 was
+   tested here as well and boots fine. Either:
    - on an x86-64 Linux computer, with the script in this repository, which
      runs Magisk's own patch tools from the APK and produces the same image
      byte for byte as patching on the tablet:
@@ -146,6 +147,8 @@ Things worth knowing:
 - To unroot, flash the stock image the same way
   (`fastboot flash:raw boot boot.img`) or use Uninstall in the Magisk app.
 - Back up your notes first.
+- If `adb devices` stops listing the tablet although it is plugged in and
+  awake, restart the server on the computer with `adb kill-server`.
 
 ## How it works
 
