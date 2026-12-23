@@ -97,6 +97,14 @@ adb reboot
 
 You can also remove the module in the Magisk app.
 
+## Updating
+
+`install.sh` needs the stock files, so remove the old version first:
+`./uninstall.sh`, `adb reboot`, `git pull`, `./install.sh`, `adb reboot`.
+
+Version 1.1 fixes a flash that 1.0 still had on some wake-ups, mostly on the
+home screen.
+
 ## Firmware updates
 
 A firmware update replaces the boot image, which removes Magisk and this
@@ -152,7 +160,7 @@ Things worth knowing:
 
 ## How it works
 
-Three places force a full-screen "GC" waveform, the one that flashes black and
+Four places force a full-screen "GC" waveform, the one that flashes black and
 white:
 
 1. **Display HAL, going to sleep.** `tcon_display_jpg()` in
@@ -164,7 +172,12 @@ white:
    "force GC" flag on the first frame after resume. The HAL already has a
    branch that skips this (`NoGC after resume`); the patch removes the
    conditional jump so that branch is always taken.
-3. **Launcher, 0.8 s after waking.** The launcher's screen-on listener posts a
+3. **Display HAL, when nothing redraws after waking.** If no app draws within
+   500 ms after resume (typical on the home screen, where nothing changed),
+   the HAL redraws the whole screen itself to erase the label, with a
+   rectangle in GC mode (`add full-bottem-rect for ScreenOnTimeout` in the
+   log). The patch changes the mode to GL, the one app frames get.
+4. **Launcher, 0.8 s after waking.** The launcher's screen-on listener posts a
    delayed message that calls `EinkManager.screenRefresh()`. The patch replaces
    that one call with no-ops. The edit is done in place inside the APK, without
    moving any bytes, and the system accepts it because APKs on system
@@ -174,6 +187,7 @@ white:
 |---|---|---|---|---|
 | `hwcomposer.rk30board.so` | `0x23F20` | `77 00 80 52` | `97 00 80 52` | `mov w23, #3` → `mov w23, #4` |
 | `hwcomposer.rk30board.so` | `0x34BD8` | `08 0c 00 34` | `1f 20 03 d5` | `cbz w8, <set GC>` → `nop` |
+| `hwcomposer.rk30board.so` | `0x34CA0` | `41 00 80 52` | `61 00 80 52` | `mov w1, #2` → `mov w1, #3` |
 | `classes3.dex` in the launcher | found by pattern | `invoke-virtual sendEmptyMessageDelayed` | 3 × `nop` | in `GestureService$31.on()` |
 
 **Why the module has a boot script.** The launcher is a normal Magisk overlay
@@ -194,7 +208,8 @@ firmware:
   code that references the log strings `power_off and display sleepTips Bmp`
   (the mode constant is set shortly before the full-screen rectangle is queued
   in the function it calls) and `NoGC after resume cause slpDlyGc` (the
-  `cbz` just before it). Update the offsets and hashes.
+  `cbz` just before it) and `add full-bottem-rect for ScreenOnTimeout` (the
+  `mov w1, #2` before the call that follows it). Update the offsets and hashes.
 - Update the two stock hashes in `module/post-fs-data.sh`.
 
 ## Disclaimer
